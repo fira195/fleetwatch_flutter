@@ -1,0 +1,49 @@
+{
+  "project_info": {
+    "project_number": "626081351690",
+    "firebase_url": "https://fleetwatch-fb93e-default-rtdb.firebaseio.com",
+    "project_id": "fleetwatch-fb93e",
+    "storage_bucket": "fleetwatch-fb93e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:626081351690:android:903e92130c3d6200da77f3",
+        "android_client_info": {
+          "package_name": "com.example.fleetwatch_mvp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApEBPqB8SMksVOSh6RkecFy2GlTh_M0HI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:626081351690:android:619a06fcf9787173da77f3",
+        "android_client_info": {
+          "package_name": "com.fleetwatch.fleetwatch_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApEBPqB8SMksVOSh6RkecFy2GlTh_M0HI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
