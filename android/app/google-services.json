@@ -13,7 +13,20 @@
           "package_name": "com.example.fleetwatch_mvp"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "626081351690-7bvvbn3e59bc4j179pb0mbmjn60782tv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.fleetwatch_mvp",
+            "certificate_hash": "a20cf77c9936ab13b09061b10047bd34b9ebf234"
+          }
+        },
+        {
+          "client_id": "626081351690-benscgkg5ni6ptn9b87t54mul6483o6f.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyApEBPqB8SMksVOSh6RkecFy2GlTh_M0HI"
@@ -21,7 +34,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "626081351690-benscgkg5ni6ptn9b87t54mul6483o6f.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "626081351690-e543akvef2tc0dr7j8lvklsrneitec9s.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.fleetwatchMvp"
+              }
+            }
+          ]
         }
       }
     },
@@ -32,7 +57,20 @@
           "package_name": "com.fleetwatch.fleetwatch_mobile"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "626081351690-mcjq500esva3el888ttq9q2iomad5aa2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.fleetwatch.fleetwatch_mobile",
+            "certificate_hash": "a20cf77c9936ab13b09061b10047bd34b9ebf234"
+          }
+        },
+        {
+          "client_id": "626081351690-benscgkg5ni6ptn9b87t54mul6483o6f.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyApEBPqB8SMksVOSh6RkecFy2GlTh_M0HI"
@@ -40,7 +78,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "626081351690-benscgkg5ni6ptn9b87t54mul6483o6f.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "626081351690-e543akvef2tc0dr7j8lvklsrneitec9s.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.fleetwatchMvp"
+              }
+            }
+          ]
         }
       }
     }

@@ -141,15 +141,15 @@ class AdminDashboard extends StatelessWidget {
           Navigator.of(context).pushNamed('/drivers');
         },
       ),
-      NavigationTile(
-        icon: Icons.supervised_user_circle,
-        title: 'Profile',
-        subtitle: 'View and manage your profile',
-        iconColor: const Color(0xFF607D8B),
-        onTap: () {
-          Navigator.of(context).pushNamed('/profile');
-        },
-      ),
+      // NavigationTile(
+      //   icon: Icons.supervised_user_circle,
+      //   title: 'Profile',
+      //   subtitle: 'View and manage your profile',
+      //   iconColor: const Color(0xFF607D8B),
+      //   onTap: () {
+      //     Navigator.of(context).pushNamed('/profile');
+      //   },
+      // ),
     ];
   }
 }

@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:google_sign_in/google_sign_in.dart';
+
 
 enum UserRole { admin, driver }
 
@@ -143,5 +145,44 @@ Future<String?> sendPasswordReset(String email) async {
     return 'Something went wrong. Try again.';
   }
 }
+
+
+  /// ✅ Google Sign-In
+  Future<String?> signInWithGoogle() async {
+    try {
+      final googleUser = await GoogleSignIn().signIn();
+      if (googleUser == null) return 'Google Sign-In canceled';
+
+      final googleAuth = await googleUser.authentication;
+
+      final credential = fb.GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      final userCred = await _auth.signInWithCredential(credential);
+
+      // Check Firestore for existing user
+      final userDoc =
+          await _firestore.collection('users').doc(userCred.user!.uid).get();
+
+      if (!userDoc.exists) {
+        // Optional: create new user in Firestore
+        final newUser = AppUser(
+          id: userCred.user!.uid,
+          name: userCred.user!.displayName ?? '',
+          email: userCred.user!.email ?? '',
+          role: UserRole.admin, // default role
+        );
+        await _firestore.collection('users').doc(newUser.id).set(newUser.toFirestore());
+      }
+
+      return null; // success
+    } on fb.FirebaseAuthException catch (e) {
+      return e.message;
+    } catch (e) {
+      return e.toString();
+    }
+  }
 
 }

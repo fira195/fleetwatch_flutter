@@ -135,15 +135,15 @@ class DriverDashboard extends StatelessWidget {
       //     );
       //   },
       // ),
-      NavigationTile(
-        icon: Icons.person,
-        title: 'Profile',
-        subtitle: 'Update your profile',
-        iconColor: const Color(0xFF607D8B),
-        onTap: () {
-          Navigator.of(context).pushNamed('/profile');
-        },
-      ),
+      // NavigationTile(
+      //   icon: Icons.person,
+      //   title: 'Profile',
+      //   subtitle: 'Update your profile',
+      //   iconColor: const Color(0xFF607D8B),
+      //   onTap: () {
+      //     Navigator.of(context).pushNamed('/profile');
+      //   },
+      // ),
     ];
   }
 }

@@ -44,6 +44,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
             icon: const Icon(Icons.refresh),
             onPressed: _loadStats, // 🔁 manual reload
           ),
+          IconButton(
+            icon: const Icon(Icons.person),
+            onPressed: () {
+              Navigator.of(
+                context,
+              ).pushNamed('/profile'); // navigate to profiles
+            },
+          ),
         ],
       ),
       body: isLoading
