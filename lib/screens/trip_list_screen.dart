@@ -34,6 +34,8 @@ class _TripsListScreenState extends State<TripsListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDriver = widget.currentUser.role == UserRole.driver;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Trips'),
@@ -53,10 +55,12 @@ class _TripsListScreenState extends State<TripsListScreen> {
                     ))
                 .toList(),
           ),
-          IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () => _openForm(null),
-          ),
+          // Only admins can add trips
+          if (!isDriver)
+            IconButton(
+              icon: const Icon(Icons.add),
+              onPressed: () => _openForm(null),
+            ),
         ],
       ),
       body: Column(
@@ -74,7 +78,9 @@ class _TripsListScreenState extends State<TripsListScreen> {
           ),
           Expanded(
             child: StreamBuilder<List<TripWithDetails>>(
-              stream: FirestoreService.instance.getTripsStreamWithDetails(),
+              stream: FirestoreService.instance.getTripsStreamWithDetails(
+                currentUser: widget.currentUser,
+              ),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
@@ -85,7 +91,7 @@ class _TripsListScreenState extends State<TripsListScreen> {
 
                 var trips = snapshot.data!;
 
-                // Filter by search
+                // Filter by search query
                 if (_searchQuery.isNotEmpty) {
                   trips = trips.where((t) {
                     final driverName = t.driver?.name ?? '';
@@ -103,7 +109,7 @@ class _TripsListScreenState extends State<TripsListScreen> {
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   itemCount: trips.length,
                   itemBuilder: (context, index) {
                     final t = trips[index];
@@ -113,26 +119,22 @@ class _TripsListScreenState extends State<TripsListScreen> {
 
                     return Card(
                       elevation: 2,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       margin: const EdgeInsets.symmetric(vertical: 6),
                       child: Padding(
                         padding: const EdgeInsets.all(12.0),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Driver + Vehicle + Status
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
                                   driver?.name ?? trip.driverId,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.bold, fontSize: 16),
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                                 ),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
                                     color: _statusColor(trip.status),
                                     borderRadius: BorderRadius.circular(8),
@@ -140,9 +142,7 @@ class _TripsListScreenState extends State<TripsListScreen> {
                                   child: Text(
                                     trip.status.name.toUpperCase(),
                                     style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12),
+                                        color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                                   ),
                                 ),
                               ],
@@ -169,48 +169,48 @@ class _TripsListScreenState extends State<TripsListScreen> {
                               style: const TextStyle(fontSize: 14),
                             ),
                             const SizedBox(height: 8),
-                            // Edit/Delete
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.edit, color: Colors.blue),
-                                  onPressed: () => _openForm(trip),
-                                ),
-                                const SizedBox(width: 8),
-                                IconButton(
-                                  icon: const Icon(Icons.delete, color: Colors.red),
-                                  onPressed: () async {
-                                    final confirm = await showDialog<bool>(
-                                      context: context,
-                                      builder: (_) => AlertDialog(
-                                        title: const Text('Delete Trip'),
-                                        content: const Text(
-                                            'Are you sure you want to delete this trip?'),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.pop(context, false),
-                                            child: const Text('Cancel'),
-                                          ),
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.pop(context, true),
-                                            child: const Text(
-                                              'Delete',
-                                              style: TextStyle(color: Colors.red),
+                            // Only admins can edit/delete
+                            if (!isDriver)
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(Icons.edit, color: Colors.blue),
+                                    tooltip: 'Edit Trip',
+                                    onPressed: () => _openForm(trip),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  IconButton(
+                                    icon: const Icon(Icons.delete, color: Colors.red),
+                                    tooltip: 'Delete Trip',
+                                    onPressed: () async {
+                                      final confirm = await showDialog<bool>(
+                                        context: context,
+                                        builder: (_) => AlertDialog(
+                                          title: const Text('Delete Trip'),
+                                          content: const Text('Are you sure you want to delete this trip?'),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () => Navigator.pop(context, false),
+                                              child: const Text('Cancel'),
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                    if (confirm == true) {
-                                      await FirestoreService.instance.deleteTrip(trip.id);
-                                    }
-                                  },
-                                ),
-                              ],
-                            )
+                                            TextButton(
+                                              onPressed: () => Navigator.pop(context, true),
+                                              child: const Text(
+                                                'Delete',
+                                                style: TextStyle(color: Colors.red),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      if (confirm == true) {
+                                        await FirestoreService.instance.deleteTrip(trip.id);
+                                      }
+                                    },
+                                  ),
+                                ],
+                              ),
                           ],
                         ),
                       ),

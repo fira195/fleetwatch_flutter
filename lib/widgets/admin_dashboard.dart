@@ -70,7 +70,7 @@ class AdminDashboard extends StatelessWidget {
       StatCard(
         icon: Icons.build,
         number: '${statistics['upcomingMaintenance'] ?? 0}',
-        label: ' Maintenance',
+        label: 'Maintenance',
         iconColor: const Color(0xFFF44336),
       ),
     ];
@@ -141,15 +141,15 @@ class AdminDashboard extends StatelessWidget {
           Navigator.of(context).pushNamed('/drivers');
         },
       ),
-      // NavigationTile(
-      //   icon: Icons.analytics,
-      //   title: 'Reports',
-      //   subtitle: 'View fleet analytics and reports',
-      //   iconColor: const Color(0xFF607D8B),
-      //   onTap: () {
-      //     Navigator.of(context).pushNamed('/reports');
-      //   },
-      // ),
+      NavigationTile(
+        icon: Icons.supervised_user_circle,
+        title: 'Profile',
+        subtitle: 'View and manage your profile',
+        iconColor: const Color(0xFF607D8B),
+        onTap: () {
+          Navigator.of(context).pushNamed('/profile');
+        },
+      ),
     ];
   }
 }

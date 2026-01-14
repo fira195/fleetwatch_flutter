@@ -95,7 +95,7 @@ class DashboardService {
     } else {
       return {
         'myTrips': 0,
-        'myVehicles': 1,
+        'myVehicles': 0,
         'myFuelCost': 0,
         'myUpcomingMaintenance': 0,
       };

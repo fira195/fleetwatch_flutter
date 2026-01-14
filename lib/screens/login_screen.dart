@@ -3,6 +3,7 @@ import '../services/auth_service.dart';
 import './dashboard_screen.dart';
 import '../services/firestore_service.dart';
 import '../models/user_model.dart';
+import './forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -121,6 +122,17 @@ Future<void> _handleLogin() async {
                         const SizedBox(height: 24),
                         if (_errorMessage != null)
                           Text(_errorMessage!, style: const TextStyle(color: Colors.red)),
+
+                        const SizedBox(height: 16),
+                        TextButton(
+  onPressed: () {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
+    );
+  },
+  child: const Text('Forgot Password?'),
+),
+
                         const SizedBox(height: 16),
                         ElevatedButton(
                           onPressed: _isLoading ? null : _handleLogin,

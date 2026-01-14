@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../models/maintenance_reminder_model.dart';
+import '../models/user_model.dart';
+import '../models/vehicle_model.dart';
 import '../services/firestore_service.dart';
 import 'maintenance_form_screen.dart';
-import '../models/user_model.dart';
 
 class MaintenanceListScreen extends StatefulWidget {
   final User currentUser;
@@ -16,6 +17,19 @@ class MaintenanceListScreen extends StatefulWidget {
 class _MaintenanceListScreenState extends State<MaintenanceListScreen> {
   MaintenanceStatus? _selectedStatus;
   String _searchQuery = '';
+
+  Color _statusColor(MaintenanceStatus status) {
+    switch (status) {
+      case MaintenanceStatus.upcoming:
+        return Colors.orange;
+      case MaintenanceStatus.completed:
+        return Colors.green;
+      case MaintenanceStatus.overdue:
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,14 +69,15 @@ class _MaintenanceListScreenState extends State<MaintenanceListScreen> {
               decoration: const InputDecoration(
                 hintText: 'Search by description or vehicle',
                 prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
               ),
               onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
             ),
           ),
           // List of reminders
           Expanded(
-            child: StreamBuilder<List<MaintenanceReminder>>(
-              stream: FirestoreService.instance.getMaintenanceRemindersStream(),
+            child: StreamBuilder<List<MaintenanceWithDetails>>(
+              stream: FirestoreService.instance.getMaintenanceWithDetails(),
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
@@ -73,15 +88,17 @@ class _MaintenanceListScreenState extends State<MaintenanceListScreen> {
                 // Apply search
                 if (_searchQuery.isNotEmpty) {
                   reminders = reminders.where((r) {
-                    return r.description.toLowerCase().contains(_searchQuery) ||
-                        r.vehicleId.toLowerCase().contains(_searchQuery);
+                    final vehiclePlate = r.vehicle?.plateNumber ?? '';
+                    return r.reminder.description.toLowerCase().contains(_searchQuery) ||
+                        vehiclePlate.toLowerCase().contains(_searchQuery);
                   }).toList();
                 }
 
-                // Apply filter
+                // Apply status filter
                 if (_selectedStatus != null) {
-                  reminders =
-                      reminders.where((r) => r.status == _selectedStatus).toList();
+                  reminders = reminders
+                      .where((r) => r.reminder.status == _selectedStatus)
+                      .toList();
                 }
 
                 if (reminders.isEmpty) {
@@ -92,21 +109,111 @@ class _MaintenanceListScreenState extends State<MaintenanceListScreen> {
                   padding: const EdgeInsets.all(12),
                   itemCount: reminders.length,
                   itemBuilder: (_, i) {
-                    final reminder = reminders[i];
-                    return ListTile(
-                      title: Text(reminder.description),
-                      subtitle: Text(
-                        'Vehicle: ${reminder.vehicleId}\n'
-                        'Date: ${reminder.scheduledDate.toLocal().toString().split(' ')[0]}\n'
-                        'Status: ${reminder.status.name.toUpperCase()}',
+                    final r = reminders[i];
+                    final reminder = r.reminder;
+                    final vehicle = r.vehicle;
+
+                    return Card(
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      onTap: () => _openForm(reminder),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.delete, color: Colors.red),
-                        onPressed: () async {
-                          await FirestoreService.instance
-                              .deleteMaintenanceReminder(reminder.id);
-                        },
+                      margin: const EdgeInsets.symmetric(vertical: 6),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Description + Status
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    reminder.description,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: _statusColor(reminder.status),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    reminder.status.name.toUpperCase(),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            // Vehicle Info
+                            Text(
+                              'Vehicle: ${vehicle?.plateNumber ?? reminder.vehicleId} '
+                              ' ${vehicle?.model ?? ''}',
+                              style: const TextStyle(fontSize: 14),
+                            ),
+                            const SizedBox(height: 4),
+                            // Scheduled Date
+                            Text(
+                              'Scheduled Date: ${reminder.scheduledDate.toLocal().toString().split(' ')[0]}',
+                              style: const TextStyle(fontSize: 14),
+                            ),
+                            const SizedBox(height: 8),
+                            // Edit/Delete Buttons
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.edit, color: Colors.blue),
+                                  onPressed: () => _openForm(reminder),
+                                ),
+                                const SizedBox(width: 8),
+                                IconButton(
+                                  icon: const Icon(Icons.delete, color: Colors.red),
+                                  onPressed: () async {
+                                    final confirm = await showDialog<bool>(
+                                      context: context,
+                                      builder: (_) => AlertDialog(
+                                        title: const Text('Delete Reminder'),
+                                        content: const Text(
+                                            'Are you sure you want to delete this reminder?'),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(context, false),
+                                            child: const Text('Cancel'),
+                                          ),
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(context, true),
+                                            child: const Text(
+                                              'Delete',
+                                              style: TextStyle(color: Colors.red),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    if (confirm == true) {
+                                      await FirestoreService.instance
+                                          .deleteMaintenanceReminder(reminder.id);
+                                    }
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   },

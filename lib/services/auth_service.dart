@@ -103,4 +103,45 @@ class AuthService {
   Future<void> signOut() async {
     await _auth.signOut();
   }
+
+    Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null) throw Exception("No user logged in");
+
+    // Re-authenticate
+    final cred = fb.EmailAuthProvider.credential(
+      email: user.email!,
+      password: currentPassword,
+    );
+    await user.reauthenticateWithCredential(cred);
+
+    // Update password
+    await user.updatePassword(newPassword);
+  }
+
+  // Update name in Firestore
+  Future<void> updateName(String newName) async {
+    final user = _auth.currentUser;
+    if (user == null) throw Exception("No user logged in");
+
+    await _firestore.collection('users').doc(user.uid).update({
+      'name': newName,
+    });
+  }
+
+// Send password reset email
+Future<String?> sendPasswordReset(String email) async {
+  try {
+    await _auth.sendPasswordResetEmail(email: email.trim());
+    return null; // success
+  } on fb.FirebaseAuthException catch (e) {
+    return e.message;
+  } catch (e) {
+    return 'Something went wrong. Try again.';
+  }
+}
+
 }

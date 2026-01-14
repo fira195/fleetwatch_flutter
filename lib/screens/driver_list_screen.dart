@@ -85,10 +85,10 @@ class _DriverListScreenState extends State<DriverListScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _openForm(null),
-        child: const Icon(Icons.add),
-      ),
+      // floatingActionButton: FloatingActionButton(
+      //   onPressed: () => _openForm(null),
+      //   child: const Icon(Icons.add),
+      // ),
     );
   }
 

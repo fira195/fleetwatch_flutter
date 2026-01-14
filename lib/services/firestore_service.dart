@@ -13,20 +13,20 @@ class TripWithDetails {
   TripWithDetails({required this.trip, this.driver, this.vehicle});
 }
 
-
 class FuelEntryWithDetails {
   final FuelEntry fuelEntry;
   final User? driver;
   final Vehicle? vehicle;
 
-  FuelEntryWithDetails({
-    required this.fuelEntry,
-    this.driver,
-    this.vehicle,
-  });
+  FuelEntryWithDetails({required this.fuelEntry, this.driver, this.vehicle});
 }
 
+class MaintenanceWithDetails {
+  final MaintenanceReminder reminder;
+  final Vehicle? vehicle;
 
+  MaintenanceWithDetails({required this.reminder, this.vehicle});
+}
 
 class FirestoreService {
   // Singleton instance
@@ -321,6 +321,54 @@ class FirestoreService {
     return MaintenanceReminder.fromFirestore(doc);
   }
 
+ Stream<List<MaintenanceWithDetails>> getMaintenanceWithDetails({
+  String? vehicleId,
+  MaintenanceStatus? status,
+}) {
+  Query query = _firestore.collection('maintenance_reminders');
+
+  if (vehicleId != null && vehicleId.isNotEmpty) {
+    query = query.where('vehicleId', isEqualTo: vehicleId);
+  }
+  if (status != null) query = query.where('status', isEqualTo: status.name);
+
+  return query.snapshots().asyncMap((snapshot) async {
+    final reminders = snapshot.docs
+        .map((doc) => MaintenanceReminder.fromFirestore(doc))
+        .toList();
+
+    // Only keep non-empty vehicle IDs
+    final vehicleIds = reminders
+        .map((r) => r.vehicleId)
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList();
+
+    Map<String, Vehicle> vehicles = {};
+    if (vehicleIds.isNotEmpty) {
+      final vehicleDocs = await _firestore
+          .collection('vehicles')
+          .where(FieldPath.documentId, whereIn: vehicleIds)
+          .get();
+
+      vehicles = {
+        for (var v in vehicleDocs.docs) v.id: Vehicle.fromFirestore(v),
+      };
+    }
+
+    // Combine reminders with vehicle details
+    return reminders
+        .map(
+          (r) => MaintenanceWithDetails(
+            reminder: r,
+            vehicle: vehicles[r.vehicleId],
+          ),
+        )
+        .toList();
+  });
+}
+
+
   // Add a Trip
   Future<void> addTrip(Trip trip) async {
     await addData(collection: 'trips', data: trip.toFirestore());
@@ -344,88 +392,70 @@ class FirestoreService {
   }
 
   // Stream all Trips with optional filters
-  Stream<List<TripWithDetails>> getTripsStreamWithDetails({
-    String? driverId,
-    String? vehicleId,
-    DateTime? startDate,
-    DateTime? endDate,
-    String? status,
-  }) {
-    Query query = _firestore.collection('trips');
+Stream<List<TripWithDetails>> getTripsStreamWithDetails({
+  User? currentUser,
+  String? vehicleId,
+  DateTime? startDate,
+  DateTime? endDate,
+  String? status,
+}) {
+  Query query = _firestore.collection('trips');
 
-    // Apply optional filters
-    if (driverId != null && driverId.isNotEmpty) {
-      query = query.where('driverId', isEqualTo: driverId);
+  // Filter by driver if current user is a driver
+  if (currentUser != null && currentUser.role == UserRole.driver) {
+    query = query.where('driverId', isEqualTo: currentUser.id);
+  } else if (currentUser != null && vehicleId != null) {
+    query = query.where('vehicleId', isEqualTo: vehicleId);
+  }
+
+  if (status != null && status.isNotEmpty) {
+    query = query.where('status', isEqualTo: status);
+  }
+  if (startDate != null) {
+    query = query.where(
+      'startTime',
+      isGreaterThanOrEqualTo: Timestamp.fromDate(startDate),
+    );
+  }
+  if (endDate != null) {
+    query = query.where(
+      'startTime',
+      isLessThanOrEqualTo: Timestamp.fromDate(endDate),
+    );
+  }
+
+  return query.snapshots().asyncMap((snapshot) async {
+    final trips = snapshot.docs.map((doc) => Trip.fromFirestore(doc)).toList();
+
+    // Get driver and vehicle details
+    final driverIds = trips.map((t) => t.driverId).toSet().toList();
+    final vehicleIds = trips.map((t) => t.vehicleId).toSet().toList();
+
+    Map<String, User> drivers = {};
+    if (driverIds.isNotEmpty) {
+      final driverDocs = await _firestore
+          .collection('users')
+          .where(FieldPath.documentId, whereIn: driverIds)
+          .get();
+      drivers = {for (var d in driverDocs.docs) d.id: User.fromFirestore(d)};
     }
-    if (vehicleId != null && vehicleId.isNotEmpty) {
-      query = query.where('vehicleId', isEqualTo: vehicleId);
-    }
-    if (status != null && status.isNotEmpty) {
-      query = query.where('status', isEqualTo: status);
-    }
-    if (startDate != null) {
-      query = query.where(
-        'startTime',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(startDate),
-      );
-    }
-    if (endDate != null) {
-      query = query.where(
-        'startTime',
-        isLessThanOrEqualTo: Timestamp.fromDate(endDate),
-      );
+
+    Map<String, Vehicle> vehicles = {};
+    if (vehicleIds.isNotEmpty) {
+      final vehicleDocs = await _firestore
+          .collection('vehicles')
+          .where(FieldPath.documentId, whereIn: vehicleIds)
+          .get();
+      vehicles = {for (var v in vehicleDocs.docs) v.id: Vehicle.fromFirestore(v)};
     }
 
-    return query.snapshots().asyncMap((snapshot) async {
-      // Convert trip docs to Trip objects
-      final trips = snapshot.docs
-          .map((doc) => Trip.fromFirestore(doc))
-          .toList();
-
-      // Extract valid driverIds and vehicleIds
-      final driverIds = trips
-          .map((t) => t.driverId)
-          .where((id) => id.isNotEmpty)
-          .toSet()
-          .toList();
-      final vehicleIds = trips
-          .map((t) => t.vehicleId)
-          .where((id) => id.isNotEmpty)
-          .toSet()
-          .toList();
-
-      // Fetch drivers only if driverIds exist
-      Map<String, User> drivers = {};
-      if (driverIds.isNotEmpty) {
-        final driverDocs = await _firestore
-            .collection('users')
-            .where(FieldPath.documentId, whereIn: driverIds)
-            .get();
-        drivers = {for (var d in driverDocs.docs) d.id: User.fromFirestore(d)};
-      }
-
-      // Fetch vehicles only if vehicleIds exist
-      Map<String, Vehicle> vehicles = {};
-      if (vehicleIds.isNotEmpty) {
-        final vehicleDocs = await _firestore
-            .collection('vehicles')
-            .where(FieldPath.documentId, whereIn: vehicleIds)
-            .get();
-        vehicles = {
-          for (var v in vehicleDocs.docs) v.id: Vehicle.fromFirestore(v),
-        };
-      }
-
-      // Combine trips with driver & vehicle details
-      return trips
-          .map(
-            (t) => TripWithDetails(
+    return trips
+        .map((t) => TripWithDetails(
               trip: t,
               driver: drivers[t.driverId],
               vehicle: vehicles[t.vehicleId],
-            ),
-          )
-          .toList();
-    });
-  }
+            ))
+        .toList();
+  });
+}
 }

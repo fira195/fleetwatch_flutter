@@ -20,6 +20,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    print(widget.user);
     _loadStats();
   }
 
